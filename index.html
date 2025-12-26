@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diagnostic Test Search</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f9fafb;
+        }
+
+        .glass-morphism {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #e5e7eb;
+            border-radius: 10px;
+        }
+
+        .modal-overlay {
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(4px);
+            transition: opacity 0.3s ease;
+        }
+
+        .side-panel {
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="w-full max-w-xl">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-light text-gray-800 tracking-tight">My Lab Buddy-<span class="font-semibold text-blue-600">Search</span></h1>
+            <p class="text-gray-500 text-sm mt-2">Search and combine multiple tests for detailed pricing</p>
+        </div>
+
+        <!-- Search Container -->
+        <div class="relative mb-6">
+            <div class="flex items-center bg-white rounded-2xl shadow-sm border border-gray-100 p-2 focus-within:ring-2 focus-within:ring-blue-100 transition-all">
+                <svg class="w-5 h-5 text-gray-400 ml-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    placeholder="Search tests (e.g., CBC, LFT, KFT)..." 
+                    class="w-full px-4 py-3 outline-none text-gray-700 bg-transparent"
+                    autocomplete="off"
+                >
+            </div>
+            
+            <!-- Suggestions Dropdown -->
+            <div id="suggestions" class="absolute w-full mt-2 bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden hidden z-50">
+                <!-- Dynamic suggestions go here -->
+            </div>
+        </div>
+
+        <!-- Selected Tags Area -->
+        <div id="selectedContainer" class="flex flex-wrap gap-2 mb-8 min-h-[40px]">
+            <!-- Tags go here -->
+        </div>
+
+        <!-- Action Button -->
+        <button 
+            id="calculateBtn"
+            class="w-full py-4 bg-gray-900 hover:bg-black text-white rounded-2xl font-medium shadow-lg shadow-gray-200 transition-all transform active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled
+        >
+            Calculate Total Pricing
+        </button>
+    </div>
+
+    <!-- Main Results Modal -->
+    <div id="mainModal" class="fixed inset-0 modal-overlay z-50 flex items-center justify-center hidden">
+        <div class="bg-white w-full max-w-md rounded-3xl p-8 shadow-2xl relative">
+            <button onclick="closeModal('mainModal')" class="absolute top-6 right-6 text-gray-400 hover:text-gray-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+
+            <h2 class="text-xl font-semibold text-gray-800 mb-6">Pricing Summary</h2>
+            
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="openBreakdown('spc')" class="p-4 rounded-2xl border border-gray-100 bg-blue-50 hover:bg-blue-100 text-left transition-colors group">
+                    <p class="text-xs text-blue-600 font-semibold uppercase tracking-wider mb-1">Total SPC</p>
+                    <p id="total-spc" class="text-2xl font-bold text-gray-900">0</p>
+                    <p class="text-[10px] text-blue-400 mt-2 flex items-center">View Details <svg class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg></p>
+                </button>
+                <button onclick="openBreakdown('msp')" class="p-4 rounded-2xl border border-gray-100 bg-purple-50 hover:bg-purple-100 text-left transition-colors">
+                    <p class="text-xs text-purple-600 font-semibold uppercase tracking-wider mb-1">Total MSP</p>
+                    <p id="total-msp" class="text-2xl font-bold text-gray-900">0</p>
+                    <p class="text-[10px] text-purple-400 mt-2 flex items-center">View Details <svg class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg></p>
+                </button>
+                <button onclick="openBreakdown('discounted_price')" class="p-4 rounded-2xl border border-gray-100 bg-emerald-50 hover:bg-emerald-100 text-left transition-colors">
+                    <p class="text-xs text-emerald-600 font-semibold uppercase tracking-wider mb-1">Total Discounted</p>
+                    <p id="total-discounted" class="text-2xl font-bold text-gray-900">0</p>
+                    <p class="text-[10px] text-emerald-400 mt-2 flex items-center">View Details <svg class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg></p>
+                </button>
+                <button onclick="openBreakdown('mrp')" class="p-4 rounded-2xl border border-gray-100 bg-orange-50 hover:bg-orange-100 text-left transition-colors">
+                    <p class="text-xs text-orange-600 font-semibold uppercase tracking-wider mb-1">Total MRP</p>
+                    <p id="total-mrp" class="text-2xl font-bold text-gray-900">0</p>
+                    <p class="text-[10px] text-orange-400 mt-2 flex items-center">View Details <svg class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"></path></svg></p>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Side Breakdown Panel -->
+    <div id="sidePanel" class="fixed inset-y-0 right-0 w-80 bg-white shadow-2xl z-[60] transform translate-x-full side-panel p-8 border-l border-gray-100">
+        <div class="flex items-center justify-between mb-8">
+            <h3 id="sidePanelTitle" class="text-lg font-semibold text-gray-800">Breakdown</h3>
+            <button onclick="closeBreakdown()" class="text-gray-400 hover:text-gray-600">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        
+        <div id="breakdownList" class="space-y-4">
+            <!-- Dynamic rows -->
+        </div>
+
+        <div class="mt-8 pt-6 border-t border-gray-50 flex justify-between items-center font-bold text-gray-900">
+            <span>Subtotal</span>
+            <span id="sidePanelTotal">0</span>
+        </div>
+    </div>
+
+    <script>
+        // Sample JSON Data
+        const testData = [
+            { id: 1, name: "Complete Blood Count (CBC)", spc: 60, msp: 200, discounted_price: 250, mrp: 350 },
+            { id: 2, name: "Liver Function Test (LFT)", spc: 80, msp: 310, discounted_price: 385, mrp: 700 },
+            { id: 3, name: "Kidney Function Test (KFT)", spc: 100, msp: 273, discounted_price: 399, mrp: 800 },
+            { id: 4, name: "Lipid Profile", spc: 100, msp: 359, discounted_price: 681, mrp: 800 },
+            { id: 5, name: "HbA1c", spc: 100, msp: 248, discounted_price: 397, mrp: 500 }
+        ];
+
+        let selectedTests = [];
+
+        const searchInput = document.getElementById('searchInput');
+        const suggestionsDiv = document.getElementById('suggestions');
+        const selectedContainer = document.getElementById('selectedContainer');
+        const calculateBtn = document.getElementById('calculateBtn');
+        const mainModal = document.getElementById('mainModal');
+        const sidePanel = document.getElementById('sidePanel');
+
+        // Search and Suggestion Logic
+        searchInput.addEventListener('input', (e) => {
+            const val = e.target.value.toLowerCase().trim();
+            if (!val) {
+                suggestionsDiv.classList.add('hidden');
+                return;
+            }
+
+            const matches = testData.filter(test => 
+                test.name.toLowerCase().includes(val) && 
+                !selectedTests.some(s => s.id === test.id)
+            );
+
+            if (matches.length > 0) {
+                suggestionsDiv.innerHTML = matches.map(test => `
+                    <div class="px-4 py-3 hover:bg-gray-50 cursor-pointer flex justify-between items-center border-b border-gray-50 last:border-0" onclick="addTest(${test.id})">
+                        <span class="font-medium text-gray-700">${test.name}</span>
+                        <span class="text-xs text-gray-400">MRP: ₹${test.mrp}</span>
+                    </div>
+                `).join('');
+                suggestionsDiv.classList.remove('hidden');
+            } else {
+                suggestionsDiv.classList.add('hidden');
+            }
+        });
+
+        function addTest(id) {
+            const test = testData.find(t => t.id === id);
+            if (test && !selectedTests.find(s => s.id === id)) {
+                selectedTests.push(test);
+                renderTags();
+                searchInput.value = '';
+                suggestionsDiv.classList.add('hidden');
+                calculateBtn.disabled = selectedTests.length === 0;
+            }
+        }
+
+        function removeTest(id) {
+            selectedTests = selectedTests.filter(t => t.id !== id);
+            renderTags();
+            calculateBtn.disabled = selectedTests.length === 0;
+        }
+
+        function renderTags() {
+            selectedContainer.innerHTML = selectedTests.map(test => `
+                <div class="flex items-center bg-gray-100 text-gray-700 px-3 py-1.5 rounded-full text-sm font-medium animate-in fade-in zoom-in duration-200">
+                    ${test.name}
+                    <button onclick="removeTest(${test.id})" class="ml-2 hover:text-red-500 transition-colors">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // Calculation and Modal Logic
+        calculateBtn.addEventListener('click', () => {
+            const totals = selectedTests.reduce((acc, test) => {
+                acc.spc += test.spc;
+                acc.msp += test.msp;
+                acc.discounted += test.discounted_price;
+                acc.mrp += test.mrp;
+                return acc;
+            }, { spc: 0, msp: 0, discounted: 0, mrp: 0 });
+
+            document.getElementById('total-spc').innerText = `₹${totals.spc}`;
+            document.getElementById('total-msp').innerText = `₹${totals.msp}`;
+            document.getElementById('total-discounted').innerText = `₹${totals.discounted}`;
+            document.getElementById('total-mrp').innerText = `₹${totals.mrp}`;
+
+            mainModal.classList.remove('hidden');
+        });
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+            closeBreakdown();
+        }
+
+        function openBreakdown(type) {
+            const titleMap = {
+                'spc': 'SPC Breakdown',
+                'msp': 'MSP Breakdown',
+                'discounted_price': 'Discounted Price',
+                'mrp': 'MRP Breakdown'
+            };
+
+            document.getElementById('sidePanelTitle').innerText = titleMap[type];
+            const list = document.getElementById('breakdownList');
+            
+            let total = 0;
+            list.innerHTML = selectedTests.map(test => {
+                const value = test[type];
+                total += value;
+                return `
+                    <div class="flex justify-between items-center text-sm">
+                        <span class="text-gray-500">${test.name}</span>
+                        <span class="font-semibold text-gray-800">₹${value}</span>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('sidePanelTotal').innerText = `₹${total}`;
+            sidePanel.classList.remove('translate-x-full');
+        }
+
+        function closeBreakdown() {
+            sidePanel.classList.add('translate-x-full');
+        }
+
+        // Close on backdrop click
+        mainModal.addEventListener('click', (e) => {
+            if (e.target === mainModal) closeModal('mainModal');
+        });
+
+        // Close suggestions on outside click
+        document.addEventListener('click', (e) => {
+            if (!searchInput.contains(e.target) && !suggestionsDiv.contains(e.target)) {
+                suggestionsDiv.classList.add('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
